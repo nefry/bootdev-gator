@@ -1,6 +1,9 @@
 import {Config, readConfig, setUser} from "./config";
 import {createUser, getUserByName, getUsers} from "./lib/db/queries/user";
 import {resetDB} from "./lib/db";
+import {fetchFeed} from "./lib/fetch";
+import {createFeedForUser} from "./lib/db/queries/feed";
+import {Feed, User} from "./lib/db/schema";
 
 export type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
 export type CommandsRegistry = { [cmdName: string]: CommandHandler };
@@ -9,7 +12,9 @@ export const CommandsRegistry: CommandsRegistry = {
     login: handlerLogin,
     register: handlerRegister,
     reset: handlerReset,
-    users: handlerUsers
+    users: handlerUsers,
+    agg: handlerAgg,
+    addfeed: handlerFeed
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
@@ -66,4 +71,30 @@ export async function handlerUsers(cmdName: string, ...args: string[]) {
             console.log(`${user.name}`);
         }
     }
+}
+
+export async function handlerAgg(cmdName: string, ...args: string[]) {
+    const url = "https://www.wagslane.dev/index.xml";
+    const result = await fetchFeed(url);
+    console.log(JSON.stringify(result));
+}
+
+export async function handlerFeed(cmdName: string, ...args: string[]) {
+    const name = args[0];
+    const url = args[1];
+    if (!name || !url) {
+        throw new Error("No feed name or url provided");
+    }
+    const result = await fetchFeed(url);
+    const currentUser = readConfig().currentUserName;
+    const user = await getUserByName(currentUser);
+    if (!user) throw new Error("User not found");
+
+    console.log(typeof user.id)
+    const feed = await createFeedForUser(user.id, name, url)
+    printFeed(feed, user);
+}
+
+function printFeed(feed: Feed, user: User) {
+    console.log(`${user.name}: ${feed.name} (${feed.url})`);
 }
