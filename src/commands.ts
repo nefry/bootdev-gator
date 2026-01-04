@@ -2,7 +2,7 @@ import {Config, readConfig, setUser} from "./config";
 import {createUser, getUserByName, getUsers} from "./lib/db/queries/user";
 import {resetDB} from "./lib/db";
 import {fetchFeed} from "./lib/fetch";
-import {createFeedForUser} from "./lib/db/queries/feed";
+import {createFeedForUser, getFeedsForUser, getFeedsWithUser} from "./lib/db/queries/feed";
 import {Feed, User} from "./lib/db/schema";
 
 export type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
@@ -14,7 +14,8 @@ export const CommandsRegistry: CommandsRegistry = {
     reset: handlerReset,
     users: handlerUsers,
     agg: handlerAgg,
-    addfeed: handlerFeed
+    addfeed: handlerFeed,
+    feeds: handlerFeeds
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
@@ -90,11 +91,19 @@ export async function handlerFeed(cmdName: string, ...args: string[]) {
     const user = await getUserByName(currentUser);
     if (!user) throw new Error("User not found");
 
-    console.log(typeof user.id)
+    // console.log(typeof user.id)
     const feed = await createFeedForUser(user.id, name, url)
     printFeed(feed, user);
 }
 
-function printFeed(feed: Feed, user: User) {
-    console.log(`${user.name}: ${feed.name} (${feed.url})`);
+function printFeed(feed: Feed, user: User|null = null) {
+    const name = user?.name || "Anonymous";
+    console.log(`${name}: ${feed.name} (${feed.url})`);
+}
+
+export async function handlerFeeds(cmdName: string, ...args: string[]) {
+    const feeds = await getFeedsWithUser();
+    for (const item of feeds) {
+        printFeed(item.feeds, item.users);
+    }
 }
