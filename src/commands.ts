@@ -9,17 +9,6 @@ import {createFeedFollow, getFeedFollowsForUser} from "./lib/db/queries/feeds_fo
 export type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
 export type CommandsRegistry = { [cmdName: string]: CommandHandler };
 
-export const CommandsRegistry: CommandsRegistry = {
-    login: handlerLogin,
-    register: handlerRegister,
-    reset: handlerReset,
-    users: handlerUsers,
-    agg: handlerAgg,
-    addfeed: handlerFeed,
-    feeds: handlerFeeds,
-    follow: handleFollow,
-    following: handlerFollowing
-}
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
     registry[cmdName] = handler;
@@ -83,18 +72,13 @@ export async function handlerAgg(cmdName: string, ...args: string[]) {
     console.log(JSON.stringify(result));
 }
 
-export async function handlerFeed(cmdName: string, ...args: string[]) {
+export async function handlerFeed(cmdName: string, user: User, ...args: string[]) {
     const name = args[0];
     const url = args[1];
     if (!name || !url) {
         throw new Error("No feed name or url provided");
     }
-    const result = await fetchFeed(url);
-    const currentUser = readConfig().currentUserName;
-    const user = await getUserByName(currentUser);
-    if (!user) throw new Error("User not found");
 
-    // console.log(typeof user.id)
     const feed = await createFeedForUser(user.id, name, url)
     if (!feed) throw new Error("Failed to create feed");
     await createFeedFollow(user.id, feed.id);
@@ -113,22 +97,16 @@ export async function handlerFeeds(cmdName: string, ...args: string[]) {
     }
 }
 
-export async function handleFollow(cmdName: string, ...args: string[]) {
+export async function handlerFollow(cmdName: string,user: User, ...args: string[]) {
     const url = args[0];
-    const user_name = readConfig().currentUserName;
-    const user = await getUserByName(user_name);
     const feed = await getFeedByUrl(url);
-    if (!user) throw new Error("User not found");
     if (!feed) throw new Error("Feed not found");
     const follow = await createFeedFollow(user.id, feed.id)
     // console.log(JSON.stringify(follow, null, 2));
     printFeed(follow.feeds, follow.users);
 }
 
-export async function handlerFollowing(cmdName: string, ...args: string[]) {
-    const user_name = readConfig().currentUserName;
-    const user = await getUserByName(user_name);
-    if (!user) throw new Error("User not found");
+export async function handlerFollowing(cmdName: string, user: User, ...args: string[]) {
     const follows = await getFeedFollowsForUser(user.id);
     // console.log(JSON.stringify(follows, null, 2));
     for (const item of follows) {
