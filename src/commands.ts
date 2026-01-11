@@ -4,7 +4,7 @@ import {resetDB} from "./lib/db";
 import {fetchFeed} from "./lib/fetch";
 import {createFeedForUser, getFeedByUrl, getFeedsForUser, getFeedsWithUser} from "./lib/db/queries/feed";
 import {Feed, feedFollowsRelation, User} from "./lib/db/schema";
-import {createFeedFollow, getFeedFollowsForUser} from "./lib/db/queries/feeds_follow";
+import {createFeedFollow, deleteFeedFollow, getFeedFollowsForUser} from "./lib/db/queries/feeds_follow";
 
 export type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
 export type CommandsRegistry = { [cmdName: string]: CommandHandler };
@@ -97,7 +97,7 @@ export async function handlerFeeds(cmdName: string, ...args: string[]) {
     }
 }
 
-export async function handlerFollow(cmdName: string,user: User, ...args: string[]) {
+export async function handlerFollow(cmdName: string, user: User, ...args: string[]) {
     const url = args[0];
     const feed = await getFeedByUrl(url);
     if (!feed) throw new Error("Feed not found");
@@ -112,4 +112,14 @@ export async function handlerFollowing(cmdName: string, user: User, ...args: str
     for (const item of follows) {
         printFeed(item.feeds, user)
     }
+}
+
+export async function handlerUnfollow(cmdName: string, user: User, ...args: string[]) {
+    const url = args[0];
+    if (!url) {
+        throw new Error("No feed url provided");
+    }
+    const feed = await getFeedByUrl(url);
+    if (!feed) throw new Error("Feed not found");
+    await deleteFeedFollow(user.id, feed.id);
 }
