@@ -1,7 +1,7 @@
 // import {argv, exit} from "process";
 import {
     CommandsRegistry,
-    handlerAgg, handlerFeed, handlerFeeds, handlerFollow, handlerFollowing,
+    handlerAgg, handlerBrowse, handlerFeed, handlerFeeds, handlerFollow, handlerFollowing,
     handlerLogin,
     handlerRegister,
     handlerReset, handlerUnfollow, handlerUsers,
@@ -32,6 +32,7 @@ async function main() {
     registerCommand(commandsRegistry, "follow", middlewareLoggedIn(handlerFollow));
     registerCommand(commandsRegistry, "following", middlewareLoggedIn(handlerFollowing));
     registerCommand(commandsRegistry, "unfollow", middlewareLoggedIn(handlerUnfollow));
+    registerCommand(commandsRegistry, "browse", middlewareLoggedIn(handlerBrowse))
 
     await runCommand(commandsRegistry, cmdName, ...cmdArgs);
     process.exit(0)

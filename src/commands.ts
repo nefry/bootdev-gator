@@ -5,6 +5,7 @@ import {fetchFeed, scrapeFeeds} from "./lib/fetch";
 import {createFeedForUser, getFeedByUrl, getFeedsForUser, getFeedsWithUser} from "./lib/db/queries/feed";
 import {Feed, feedFollowsRelation, User} from "./lib/db/schema";
 import {createFeedFollow, deleteFeedFollow, getFeedFollowsForUser} from "./lib/db/queries/feeds_follow";
+import {createPost, getPostsForUser} from "./lib/db/queries/post";
 
 export type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
 export type CommandsRegistry = { [cmdName: string]: CommandHandler };
@@ -153,4 +154,12 @@ export async function handlerUnfollow(cmdName: string, user: User, ...args: stri
     const feed = await getFeedByUrl(url);
     if (!feed) throw new Error("Feed not found");
     await deleteFeedFollow(user.id, feed.id);
+}
+
+export async function handlerBrowse(cmdName: string, user: User, ...args: string[]) {
+    const limit = args[0] ? parseInt(args[0], 10) : 2;
+    const data = await getPostsForUser(user.id, limit);
+    for (const item of data) {
+        console.log(`${item.posts.title} (${item.posts.link})`);
+    }
 }

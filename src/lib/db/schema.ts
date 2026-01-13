@@ -62,5 +62,17 @@ export const feedFollowsRelation = relations(feed_follows, (follow) => ({
     })
 }))
 
+export const posts = pgTable("posts", {
+    id: serial("id").primaryKey(),
+    feedId: uuid("feed_id").references(() => feeds.id).notNull(),
+    title: text("title").notNull(),
+    link: text("link").notNull().unique(),
+    description: text("description"),
+    pubDate: timestamp("published_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+        .notNull().defaultNow().$onUpdate(() => new Date())
+})
+
 export type Feed = typeof feeds.$inferSelect; // feeds is the table object in schema.ts
 export type User = typeof users.$inferSelect;
