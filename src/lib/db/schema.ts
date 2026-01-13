@@ -24,6 +24,7 @@ export const feeds = pgTable("feeds", {
         .references(() => users.id, {onDelete: "cascade"}).notNull(),
     name: text("name").notNull(),
     url: text("url").notNull().unique(),
+    lastFetchedAt: timestamp("last_fetched_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
         .notNull().defaultNow().$onUpdate(() => new Date())

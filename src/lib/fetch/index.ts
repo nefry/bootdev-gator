@@ -1,4 +1,5 @@
 import {XMLParser} from "fast-xml-parser";
+import {getNextFeedToFetch, markFeedFetched} from "../db/queries/feed";
 
 type RSSFeed = {
     channel: {
@@ -63,3 +64,15 @@ export async function fetchFeed(url: string): Promise<RSSFeed> {
 }
 
 // fetchFeed("https://www.wagslane.dev/index.xml");
+
+export async function scrapeFeeds() {
+    const feed = await getNextFeedToFetch();
+    if (!feed) return;
+    const feedData = await fetchFeed(feed.url);
+    await markFeedFetched(feed.id);
+    feedData.channel.item.forEach((item) => {
+        console.log(`${item.title} (${item.link})`);
+    })
+
+    return feedData;
+}

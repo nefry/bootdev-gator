@@ -1,7 +1,7 @@
 import {Config, readConfig, setUser} from "./config";
 import {createUser, getUserByName, getUsers} from "./lib/db/queries/user";
 import {resetDB} from "./lib/db";
-import {fetchFeed} from "./lib/fetch";
+import {fetchFeed, scrapeFeeds} from "./lib/fetch";
 import {createFeedForUser, getFeedByUrl, getFeedsForUser, getFeedsWithUser} from "./lib/db/queries/feed";
 import {Feed, feedFollowsRelation, User} from "./lib/db/schema";
 import {createFeedFollow, deleteFeedFollow, getFeedFollowsForUser} from "./lib/db/queries/feeds_follow";
@@ -66,10 +66,41 @@ export async function handlerUsers(cmdName: string, ...args: string[]) {
     }
 }
 
-export async function handlerAgg(cmdName: string, ...args: string[]) {
-    const url = "https://www.wagslane.dev/index.xml";
-    const result = await fetchFeed(url);
-    console.log(JSON.stringify(result));
+function handleError(err: Error) {
+    console.error(err);
+}
+
+export async function handlerAgg(cmdName: string, time_between_reqs = "5s", ...args: string[]) {
+    const timeBetweenRequests = parseDuration(time_between_reqs);
+    scrapeFeeds().catch(handleError);
+
+    const interval = setInterval(() => {
+        scrapeFeeds().catch(handleError);
+    }, timeBetweenRequests);
+
+    return await new Promise<void>((resolve) => {
+        process.on("SIGINT", () => {
+            console.log("Shutting down feed aggregator...");
+            clearInterval(interval);
+            resolve();
+        });
+    });
+}
+
+function parseDuration(durationStr: string) {
+    const regex = /^(\d+)(ms|s|m|h)$/;
+    const match = durationStr.match(regex);
+    if (!match) throw new Error("Invalid duration format");
+    const [, value, unit] = match;
+    const multiplier = {
+        ms: 1,
+        s: 1000,
+        m: 60000,
+        h: 3600000
+    }[unit];
+    console.log(`Collecting feeds every ${value}${unit}`);
+
+    return multiplier? parseInt(value, 10) * multiplier: 6000;
 }
 
 export async function handlerFeed(cmdName: string, user: User, ...args: string[]) {
